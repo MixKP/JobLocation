@@ -12,9 +12,9 @@ interface JobMapProps {
 }
 
 const MODE_COLORS: Record<Job['work_mode'], string> = {
-  Hybrid: '#2563eb',
-  Onsite: '#dc2626',
-  Remote: '#16a34a',
+  Hybrid: '#0f766e',
+  Onsite: '#b45309',
+  Remote: '#1d4ed8',
 }
 
 function escapeHtml(value: string): string {
@@ -87,10 +87,10 @@ export function JobMap({
       const color = MODE_COLORS[job.work_mode]
       const marker = L.circleMarker([job.latitude, job.longitude], {
         radius: isSelected ? 11 : 8,
-        color: isSelected ? '#111827' : '#ffffff',
+        color: isSelected ? '#141a18' : '#ffffff',
         weight: isSelected ? 3 : 2,
         fillColor: color,
-        fillOpacity: 0.9,
+        fillOpacity: 0.92,
       })
 
       marker.bindPopup(
@@ -105,7 +105,7 @@ export function JobMap({
 
       marker.addTo(layer)
       if (isSelected) {
-        map.flyTo([job.latitude, job.longitude], 11, { duration: 0.5 })
+        map.flyTo([job.latitude, job.longitude], 11, { duration: 0.45 })
         marker.openPopup()
       }
     }
@@ -120,15 +120,21 @@ export function JobMap({
 
     L.circleMarker([draftCoords.lat, draftCoords.lng], {
       radius: 9,
-      color: '#f59e0b',
+      color: '#d97706',
       weight: 3,
       dashArray: '4 4',
       fillColor: '#fef3c7',
-      fillOpacity: 0.8,
+      fillOpacity: 0.85,
     })
-      .bindTooltip('New job pin', { permanent: false })
+      .bindTooltip('Selected pin', { permanent: false })
       .addTo(layer)
   }, [draftCoords])
 
-  return <div ref={containerRef} className="map-canvas" />
+  return (
+    <div
+      ref={containerRef}
+      className="isolate h-full w-full"
+      aria-label="Interactive map of job locations"
+    />
+  )
 }
