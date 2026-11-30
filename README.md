@@ -6,8 +6,9 @@ Full-stack project with a Python backend (`uv`) and a React + TypeScript fronten
 
 ```text
 .
-├── backend/    # Python backend (uv)
-├── frontend/   # React + TypeScript + Vite
+├── backend/            # Python backend (uv)
+├── frontend/           # React + TypeScript + Vite
+├── docker-compose.yml  # PostgreSQL database
 ├── .env.example
 └── .gitignore
 ```
@@ -20,7 +21,13 @@ Full-stack project with a Python backend (`uv`) and a React + TypeScript fronten
 cp .env.example .env
 ```
 
-### 2. Backend
+### 2. Database (PostgreSQL)
+
+```bash
+docker compose up -d
+```
+
+### 3. Backend
 
 ```bash
 cd backend
@@ -28,7 +35,7 @@ uv sync
 uv run backend
 ```
 
-### 3. Frontend
+### 4. Frontend
 
 ```bash
 cd frontend
