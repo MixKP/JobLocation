@@ -21,7 +21,7 @@ def test_health_ok() -> None:
     assert response.json() == {"status": "ok", "database": "connected"}
 
 
-def test_create_job_validation_error() -> None:
+def test_create_job_validation_error_invalid_latitude() -> None:
     """Invalid latitude returns 422 validation error."""
     response = client.post(
         "/jobs",
@@ -30,6 +30,22 @@ def test_create_job_validation_error() -> None:
             "company": "Acme",
             "location_name": "Bangkok",
             "latitude": 999.0,
+            "longitude": 100.5,
+            "work_mode": "Hybrid",
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_create_job_validation_error_blank_title() -> None:
+    """Whitespace-only required fields return 422 validation error."""
+    response = client.post(
+        "/jobs",
+        json={
+            "title": "   ",
+            "company": "Acme",
+            "location_name": "Bangkok",
+            "latitude": 13.75,
             "longitude": 100.5,
             "work_mode": "Hybrid",
         },

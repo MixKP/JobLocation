@@ -124,6 +124,17 @@
   font-size: 0.85rem;
 }
 
+.job-form input.input-error {
+  border-color: #dc2626;
+}
+
+.field-error {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.74rem;
+  color: #dc2626;
+}
+
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

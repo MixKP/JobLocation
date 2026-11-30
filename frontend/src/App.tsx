@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { JobMap } from './components/JobMap'
+import {
+  formatApiError,
+  jobCreateSchema,
+  type JobFieldErrors,
+} from './schemas/jobSchema'
 import type { HealthStatus, Job, JobCreate, WorkMode } from './types'
 import './App.css'
 
@@ -24,6 +29,7 @@ function App() {
   const [selectedJobId, setSelectedJobId] = useState<number | null>(null)
 
   const [form, setForm] = useState<JobCreate>(INITIAL_FORM)
+  const [fieldErrors, setFieldErrors] = useState<JobFieldErrors>({})
   const [submitting, setSubmitting] = useState(false)
   const [draftCoords, setDraftCoords] = useState<{ lat: number; lng: number } | null>(null)
 
@@ -91,19 +97,32 @@ function App() {
 
   const handleCreateJob = async (e: FormEvent) => {
     e.preventDefault()
-    setSubmitting(true)
     setError(null)
+
+    const parsed = jobCreateSchema.safeParse(form)
+    if (!parsed.success) {
+      const nextErrors: JobFieldErrors = {}
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as keyof JobFieldErrors | undefined
+        if (key && !nextErrors[key]) {
+          nextErrors[key] = issue.message
+        }
+      }
+      setFieldErrors(nextErrors)
+      return
+    }
+
+    setFieldErrors({})
+    setSubmitting(true)
     try {
       const res = await fetch('/api/jobs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...form,
-          salary_range: form.salary_range?.trim() ? form.salary_range.trim() : null,
-        }),
+        body: JSON.stringify(parsed.data),
       })
       if (!res.ok) {
-        throw new Error(`Failed to create job (HTTP ${res.status})`)
+        const errorBody: unknown = await res.json().catch(() => null)
+        throw new Error(formatApiError(errorBody, res.status))
       }
       const created = (await res.json()) as Job
       setForm(INITIAL_FORM)
@@ -169,25 +188,43 @@ function App() {
           <section className="panel">
             <h2>Add Job Location</h2>
             <p className="hint">Click anywhere on the map to fill Latitude / Longitude.</p>
-            <form onSubmit={handleCreateJob} className="job-form">
-              <input
-                required
-                placeholder="Job Title (e.g. Backend Engineer)"
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-              />
-              <input
-                required
-                placeholder="Company"
-                value={form.company}
-                onChange={(e) => setForm({ ...form, company: e.target.value })}
-              />
-              <input
-                required
-                placeholder="Location (e.g. Bangkok - Asok)"
-                value={form.location_name}
-                onChange={(e) => setForm({ ...form, location_name: e.target.value })}
-              />
+            <form onSubmit={handleCreateJob} noValidate className="job-form">
+              <div>
+                <input
+                  maxLength={120}
+                  placeholder="Job Title (e.g. Backend Engineer)"
+                  className={fieldErrors.title ? 'input-error' : ''}
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                />
+                {fieldErrors.title && (
+                  <span className="field-error">{fieldErrors.title}</span>
+                )}
+              </div>
+              <div>
+                <input
+                  maxLength={120}
+                  placeholder="Company"
+                  className={fieldErrors.company ? 'input-error' : ''}
+                  value={form.company}
+                  onChange={(e) => setForm({ ...form, company: e.target.value })}
+                />
+                {fieldErrors.company && (
+                  <span className="field-error">{fieldErrors.company}</span>
+                )}
+              </div>
+              <div>
+                <input
+                  maxLength={120}
+                  placeholder="Location (e.g. Bangkok - Asok)"
+                  className={fieldErrors.location_name ? 'input-error' : ''}
+                  value={form.location_name}
+                  onChange={(e) => setForm({ ...form, location_name: e.target.value })}
+                />
+                {fieldErrors.location_name && (
+                  <span className="field-error">{fieldErrors.location_name}</span>
+                )}
+              </div>
               <div className="form-row">
                 <select
                   value={form.work_mode}
@@ -199,33 +236,60 @@ function App() {
                   <option value="Onsite">Onsite</option>
                   <option value="Remote">Remote</option>
                 </select>
-                <input
-                  placeholder="Salary (optional)"
-                  value={form.salary_range ?? ''}
-                  onChange={(e) => setForm({ ...form, salary_range: e.target.value })}
-                />
+                <div>
+                  <input
+                    maxLength={80}
+                    placeholder="Salary (optional)"
+                    className={fieldErrors.salary_range ? 'input-error' : ''}
+                    value={form.salary_range ?? ''}
+                    onChange={(e) => setForm({ ...form, salary_range: e.target.value })}
+                  />
+                  {fieldErrors.salary_range && (
+                    <span className="field-error">{fieldErrors.salary_range}</span>
+                  )}
+                </div>
               </div>
               <div className="form-row">
-                <input
-                  required
-                  type="number"
-                  step="any"
-                  placeholder="Latitude"
-                  value={form.latitude}
-                  onChange={(e) =>
-                    setForm({ ...form, latitude: Number(e.target.value) })
-                  }
-                />
-                <input
-                  required
-                  type="number"
-                  step="any"
-                  placeholder="Longitude"
-                  value={form.longitude}
-                  onChange={(e) =>
-                    setForm({ ...form, longitude: Number(e.target.value) })
-                  }
-                />
+                <div>
+                  <input
+                    type="number"
+                    step="any"
+                    min={-90}
+                    max={90}
+                    placeholder="Latitude"
+                    className={fieldErrors.latitude ? 'input-error' : ''}
+                    value={Number.isNaN(form.latitude) ? '' : form.latitude}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        latitude: e.target.value === '' ? Number.NaN : Number(e.target.value),
+                      })
+                    }
+                  />
+                  {fieldErrors.latitude && (
+                    <span className="field-error">{fieldErrors.latitude}</span>
+                  )}
+                </div>
+                <div>
+                  <input
+                    type="number"
+                    step="any"
+                    min={-180}
+                    max={180}
+                    placeholder="Longitude"
+                    className={fieldErrors.longitude ? 'input-error' : ''}
+                    value={Number.isNaN(form.longitude) ? '' : form.longitude}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        longitude: e.target.value === '' ? Number.NaN : Number(e.target.value),
+                      })
+                    }
+                  />
+                  {fieldErrors.longitude && (
+                    <span className="field-error">{fieldErrors.longitude}</span>
+                  )}
+                </div>
               </div>
               <button type="submit" disabled={submitting} className="btn-primary">
                 {submitting ? 'Saving...' : 'Add Job'}

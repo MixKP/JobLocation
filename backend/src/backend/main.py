@@ -81,13 +81,13 @@ def create_job(payload: JobCreate) -> JobOut:
                           latitude, longitude, work_mode, salary_range, created_at
                 """,
                 (
-                    payload.title.strip(),
-                    payload.company.strip(),
-                    payload.location_name.strip(),
+                    payload.title,
+                    payload.company,
+                    payload.location_name,
                     payload.latitude,
                     payload.longitude,
                     payload.work_mode,
-                    payload.salary_range.strip() if payload.salary_range else None,
+                    payload.salary_range,
                 ),
             )
             row = cur.fetchone()
