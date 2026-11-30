@@ -27,8 +27,24 @@ jobs:
       - run: npm run build
 
   backend-ci:
-    name: Backend Lint & Test
+    name: Backend Lint, Migration & Test
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: job_location
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/job_location
     defaults:
       run:
         working-directory: backend
@@ -43,6 +59,8 @@ jobs:
 
       - run: uv sync --frozen
       - run: uv run ruff check .
+      - run: uv run alembic upgrade head
+      - run: uv run alembic check
       - run: uv run pytest
 
   docker-build:

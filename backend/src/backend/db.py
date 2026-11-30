@@ -74,24 +74,9 @@ def get_connection() -> Iterator[psycopg.Connection]:
 
 
 def init_db() -> None:
-    """Create the jobs table and seed sample data if empty."""
+    """Seed sample data if the jobs table is empty."""
     with get_connection() as conn:
         with conn.cursor() as cur:
-            cur.execute(
-                """
-                CREATE TABLE IF NOT EXISTS jobs (
-                    id SERIAL PRIMARY KEY,
-                    title TEXT NOT NULL,
-                    company TEXT NOT NULL,
-                    location_name TEXT NOT NULL,
-                    latitude DOUBLE PRECISION NOT NULL,
-                    longitude DOUBLE PRECISION NOT NULL,
-                    work_mode TEXT NOT NULL,
-                    salary_range TEXT,
-                    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-                )
-                """
-            )
             cur.execute("SELECT COUNT(*) AS count FROM jobs")
             row = cur.fetchone()
             if row and row["count"] == 0:
