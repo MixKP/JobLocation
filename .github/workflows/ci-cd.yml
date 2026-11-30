@@ -100,23 +100,62 @@ jobs:
           cache-to: type=gha,mode=max,scope=backend
 
   release:
-    name: Release Please
+    name: Auto Release
     runs-on: ubuntu-latest
     needs: [docker-build-frontend, docker-build-backend]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
-      pull-requests: write
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      tag_name: ${{ steps.bump.outputs.tag_name }}
     steps:
-      - name: Run release-please
-        id: release
-        uses: googleapis/release-please-action@v5
+      - uses: actions/checkout@v7
         with:
-          config-file: release-please-config.json
-          manifest-file: .release-please-manifest.json
+          fetch-depth: 0
+
+      - name: Compute next semantic version and create GitHub release
+        id: bump
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+
+          def run(cmd: list[str]) -> str:
+              return subprocess.check_output(cmd, text=True).strip()
+
+          tags_raw = run(["git", "tag", "--list", "v*.*.*", "--sort=-v:refname"])
+          latest_tag = tags_raw.splitlines()[0] if tags_raw else ""
+
+          if latest_tag:
+              major, minor, patch = (int(x) for x in latest_tag.lstrip("v").split("."))
+              log_range = f"{latest_tag}..HEAD"
+          else:
+              major, minor, patch = 0, 0, 0
+              log_range = "HEAD"
+
+          commits = run(["git", "log", log_range, "--pretty=format:%s%n%b"])
+
+          if re.search(r"BREAKING CHANGE|^[a-z]+(\([^)]+\))?!:", commits, re.MULTILINE):
+              major, minor, patch = major + 1, 0, 0
+          elif re.search(r"^feat(\([^)]+\))?:", commits, re.MULTILINE):
+              minor, patch = minor + 1, 0
+          else:
+              patch += 1
+
+          next_tag = f"v{major}.{minor}.{patch}"
+          subprocess.check_call([
+              "gh", "release", "create", next_tag,
+              "--title", next_tag,
+              "--generate-notes",
+              "--target", os.environ["GITHUB_SHA"],
+          ])
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"tag_name={next_tag}\n")
+          PY
 
   publish-ghcr:
     name: Publish to GHCR
@@ -155,9 +194,7 @@ jobs:
             echo "tags<<EOF"
             echo "${IMAGE}:latest"
             echo "${IMAGE}:${{ github.sha }}"
-            if [ "${{ needs.release.outputs.release_created }}" = "true" ] && [ -n "${{ needs.release.outputs.tag_name }}" ]; then
-              echo "${IMAGE}:${{ needs.release.outputs.tag_name }}"
-            fi
+            echo "${IMAGE}:${{ needs.release.outputs.tag_name }}"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
