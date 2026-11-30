@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query, Response, status
 
@@ -21,10 +22,9 @@ app = FastAPI(title="Job Location API", root_path="/api", lifespan=lifespan)
 def health() -> dict[str, str]:
     """Check API and PostgreSQL database connectivity."""
     try:
-        with get_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute("SELECT 1")
-                cur.fetchone()
+        with get_connection() as conn, conn.cursor() as cur:
+            cur.execute("SELECT 1")
+            cur.fetchone()
         return {"status": "ok", "database": "connected"}
     except Exception as exc:
         raise HTTPException(
@@ -35,8 +35,8 @@ def health() -> dict[str, str]:
 
 @app.get("/jobs", response_model=list[JobOut])
 def list_jobs(
-    q: str | None = Query(default=None, description="Search title, company, or location"),
-    work_mode: WorkMode | None = Query(default=None, description="Filter by work mode"),
+    q: Annotated[str | None, Query(description="Search title, company, or location")] = None,
+    work_mode: Annotated[WorkMode | None, Query(description="Filter by work mode")] = None,
 ) -> list[JobOut]:
     """List job locations ordered by newest first."""
     clauses: list[str] = []
@@ -59,10 +59,9 @@ def list_jobs(
         {where_sql}
         ORDER BY id DESC
     """
-    with get_connection() as conn:
-        with conn.cursor() as cur:
-            cur.execute(query, params)
-            rows = cur.fetchall()
+    with get_connection() as conn, conn.cursor() as cur:
+        cur.execute(query, params)
+        rows = cur.fetchall()
     return [JobOut(**row) for row in rows]
 
 
