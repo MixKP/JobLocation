@@ -8,4 +8,8 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react()],
+  server: {
+    host: true,
+    allowedHosts: true,
+  },
 })

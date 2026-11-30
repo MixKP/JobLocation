@@ -1,11 +1,32 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import heroImg from './assets/hero.png'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import './App.css'
 
+type HealthStatus = {
+  status: string
+  database: string
+}
+
 function App() {
   const [count, setCount] = useState(0)
+  const [health, setHealth] = useState<HealthStatus | null>(null)
+  const [healthError, setHealthError] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetch('/api/health')
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`)
+        }
+        return (await res.json()) as HealthStatus
+      })
+      .then((data) => setHealth(data))
+      .catch((err: unknown) => {
+        setHealthError(err instanceof Error ? err.message : 'Unknown error')
+      })
+  }, [])
 
   return (
     <>
@@ -18,7 +39,12 @@ function App() {
         <div>
           <h1>Get started</h1>
           <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
+            API Status:{' '}
+            {health
+              ? `${health.status} (DB: ${health.database})`
+              : healthError
+                ? `Error (${healthError})`
+                : 'Checking...'}
           </p>
         </div>
         <button

@@ -1,14 +1,15 @@
 # Job Location
 
-Full-stack project with a Python backend (`uv`) and a React + TypeScript frontend (`vite`).
+Full-stack project with FastAPI (`backend/`), React + TypeScript + Vite (`frontend/`), and PostgreSQL, routed behind an Nginx reverse proxy at `http://localhost` (no ports in URLs).
 
 ## Project Structure
 
 ```text
 .
-├── backend/            # Python backend (uv)
+├── backend/            # FastAPI + uv
 ├── frontend/           # React + TypeScript + Vite
-├── docker-compose.yml  # PostgreSQL database
+├── nginx/              # Nginx reverse proxy (URL routing)
+├── docker-compose.yml  # Full stack (nginx, frontend, backend, postgres)
 ├── .env.example
 └── .gitignore
 ```
@@ -21,24 +22,12 @@ Full-stack project with a Python backend (`uv`) and a React + TypeScript fronten
 cp .env.example .env
 ```
 
-### 2. Database (PostgreSQL)
+### 2. Run Full Stack (Recommended)
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
-### 3. Backend
-
-```bash
-cd backend
-uv sync
-uv run backend
-```
-
-### 4. Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
+- Frontend: `http://localhost`
+- Backend Health Check: `http://localhost/api/health`
+- Backend Swagger Docs: `http://localhost/api/docs`
